@@ -39,6 +39,16 @@ Pages 기본 주소 https://cham-3ef.pages.dev 도 계속 응답한다 — 커�
 
 ## 진행 — 작업 중
 
+### 제품 스니펫 필수 속성 누락 (2026-10-25)
+
+요청: Search Console의 ‘offers, review 또는 aggregateRating을 지정해야 합니다’ 알림 원인 조사·개선.
+원인: 가격 문의 상품은 Offer를 생략하면서 Product는 계속 출력했다. 실제 후기도 없어 Google 제품 스니펫의 필수 선택 속성 세 가지가 모두 누락됐다. 10월 23일 검사는 Offer 부재만 확인해 이 상태를 정상으로 취급했다.
+운영 확인: 전통 된장(`/product?id=p_doenjang`)은 세 속성 없는 Product가 출력되고, 오미자 식초(`/product?id=p_vin_omija`)는 Offer가 정상 출력됨을 공개 HTML에서 확인. 공개 bootstrap의 15개 상품 중 가격 문의는 8개, 판매가 공개는 7개. Search Console의 실제 영향 URL·수집 시각은 아직 확인하지 못함.
+수정: 서버와 브라우저 fallback 모두 가격 문의 상품의 Product 출력을 생략. 상품 페이지의 제목·설명·본문·일반 색인 허용은 유지. 판매가 공개 상품의 Offer·배송·반품 데이터는 보존. product.html의 shop.js 버전 갱신.
+검증: 회귀 검사 3개, Functions 컴파일, JS 구문 검사, diff 공백 검사 통과. 공개 bootstrap을 읽기 전용 fixture로 사용한 서버 검사 15개에서 가격 문의 8개 Product 없음·판매가 공개 7개 Offer 유지·전체 제목/본문 유지 확인. Chrome 390·1280px에서 가격 문의/판매가 공개 × SSR/fallback 8개 조합의 JSON-LD·페이지 오류 0건·가로 넘침 없음 확인. 브라우저 검증은 로컬 페이지와 fixture를 사용했으며 운영 배포 검증은 아님.
+상태: 2026-10-25 사용자 “모두 업데이트해주고 수정 결과 확인 요청해줘”로 커밋·푸시·운영 배포 및 Search Console 수정 결과 확인 요청 승인. 로컬 수정·검증 완료, 릴리스 진행 중. 배포 후 운영 HTML 및 Google 요청 접수 상태를 별도 확인한다.
+근거: https://developers.google.com/search/docs/appearance/structured-data/product-snippet#product (제품 스니펫은 offers·review·aggregateRating 중 하나 필수).
+
 ### Search Console 상품 구조화 데이터 경고 (2026-10-23)
 
 요청: Product의 review·aggregateRating 누락, 판매자 목록의 category 값·deliveryTime·hasMerchantReturnPolicy 경고 개선.

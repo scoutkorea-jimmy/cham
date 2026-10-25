@@ -266,7 +266,8 @@
        **서버가 넣은 것이 있으면 넣지 않는다.** 운영에서는 `product-seo.js` 가 사진·재고·
        배송비까지 담아 이미 실어 보냈다 — 같은 Product 가 둘이면 구글이 어느 쪽을 볼지
        알 수 없다. 여기 것은 `/api` 가 없는 로컬 검증 화면에서만 쓰인다. */
-    if (!document.querySelector('script[type="application/ld+json"][data-ssr="detail"]')) {
+    // 가격 문의 상품은 공개 판매가·후기가 없어 제품 스니펫 필수 조건을 충족하지 못한다.
+    if (!ask && !document.querySelector('script[type="application/ld+json"][data-ssr="detail"]')) {
       var ld = document.createElement('script');
       ld.type = 'application/ld+json';
       var ldDoc = {
@@ -274,13 +275,10 @@
         name: p.name, description: p.summary, sku: p.id,
         brand: { '@type': 'Brand', name: '한국참전통발효식품협동조합' },
       };
-      // 화면에 '가격 문의'라고 써 두고 구조화 데이터에만 숫자를 실으면 표시가 어긋난 것이다
-      if (!ask) {
-        ldDoc.offers = {
-          '@type': 'Offer', price: String(basePrice), priceCurrency: 'KRW',
-          availability: soldout ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
-        };
-      }
+      ldDoc.offers = {
+        '@type': 'Offer', price: String(basePrice), priceCurrency: 'KRW',
+        availability: soldout ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+      };
       ld.textContent = JSON.stringify(ldDoc);
       document.head.appendChild(ld);
     }

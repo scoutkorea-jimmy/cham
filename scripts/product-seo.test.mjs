@@ -45,7 +45,11 @@ test('상품 분류·배송·반품 데이터와 화면 안내가 일치한다',
 });
 
 test('가격문의·숨김·품절·할인가의 기존 동작을 보존한다', async () => {
-  assert.equal('offers' in (await detail({ price_on_request: 1 })).jsonLd[0], false);
+  const inquiry = await detail({ price_on_request: 1 });
+  assert.deepEqual(inquiry.jsonLd, []);
+  assert.match(inquiry.title, /수제식초/);
+  assert.ok(inquiry.desc);
+  assert.match(inquiry.bodyHTML, /가격 문의/);
   assert.equal(await detail({ status: '숨김' }), null);
   const ld = (await detail({ status: '품절', sale_price: 20000 })).jsonLd[0];
   assert.equal(ld.offers.price, '20000');

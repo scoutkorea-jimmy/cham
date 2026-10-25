@@ -114,13 +114,14 @@ function bodyHTML(p) {
 }
 
 /**
- * Product 구조화 데이터. 구글 검색결과에 가격·재고가 함께 뜬다.
+ * 판매가가 공개된 상품의 Product 구조화 데이터.
  *
- * **가격 문의 상품에는 `offers` 를 넣지 않는다.** 화면에는 '가격 문의'라고 써 두고
- * 구조화 데이터에만 숫자를 실으면 표시가 어긋난 것이고, 구글은 그것을 리치결과
- * 위반으로 본다 — 상품 표시가 통째로 내려간다.
+ * Google 제품 스니펫에는 offers·review·aggregateRating 중 하나가 필요하다.
+ * 가격 문의 상품에는 공개 판매가도 실제 후기도 없으므로 Product 자체를 생략한다.
+ * 일반 검색용 제목·설명·본문은 loadProductDetail이 그대로 제공한다.
  */
 function jsonLd(p, canonical, image, shipFee) {
+  if (p.priceOnRequest) return null;
   const ld = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -139,48 +140,46 @@ function jsonLd(p, canonical, image, shipFee) {
     codeValue: categoryCode,
   }] : p.cat;
 
-  if (!p.priceOnRequest) {
-    const inStock = p.status === '판매중' && Number(p.stock) > 0;
-    const offer = {
-      '@type': 'Offer',
-      url: canonical,
-      priceCurrency: 'KRW',
-      price: String(realPrice(p)),
-      itemCondition: 'https://schema.org/NewCondition',
-      availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-      seller: { '@type': 'Organization', name: SITE_NAME },
-      hasMerchantReturnPolicy: {
-        '@type': 'MerchantReturnPolicy',
-        applicableCountry: 'KR',
-        returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
-        merchantReturnDays: 7,
-        returnMethod: 'https://schema.org/ReturnByMail',
-        returnFees: 'https://schema.org/ReturnShippingFees',
-        merchantReturnLink: new URL('/terms#refund', canonical).href,
+  const inStock = p.status === '판매중' && Number(p.stock) > 0;
+  const offer = {
+    '@type': 'Offer',
+    url: canonical,
+    priceCurrency: 'KRW',
+    price: String(realPrice(p)),
+    itemCondition: 'https://schema.org/NewCondition',
+    availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+    seller: { '@type': 'Organization', name: SITE_NAME },
+    hasMerchantReturnPolicy: {
+      '@type': 'MerchantReturnPolicy',
+      applicableCountry: 'KR',
+      returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+      merchantReturnDays: 7,
+      returnMethod: 'https://schema.org/ReturnByMail',
+      returnFees: 'https://schema.org/ReturnShippingFees',
+      merchantReturnLink: new URL('/terms#refund', canonical).href,
+    },
+  };
+  /* 배송비는 운영 설정에서 온다. 이것이 있으면 구글이 '무료 리스팅'에 실을 때
+     배송비를 따로 묻지 않는다 — 없으면 상품이 후순위로 밀린다. */
+  if (Number(shipFee) >= 0) {
+    offer.shippingDetails = {
+      '@type': 'OfferShippingDetails',
+      shippingRate: { '@type': 'MonetaryAmount', value: String(Number(shipFee)), currency: 'KRW' },
+      shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'KR' },
+      deliveryTime: {
+        '@type': 'ShippingDeliveryTime',
+        transitTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 2, unitCode: 'DAY' },
       },
     };
-    /* 배송비는 운영 설정에서 온다. 이것이 있으면 구글이 '무료 리스팅'에 실을 때
-       배송비를 따로 묻지 않는다 — 없으면 상품이 후순위로 밀린다. */
-    if (Number(shipFee) >= 0) {
-      offer.shippingDetails = {
-        '@type': 'OfferShippingDetails',
-        shippingRate: { '@type': 'MonetaryAmount', value: String(Number(shipFee)), currency: 'KRW' },
-        shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'KR' },
-        deliveryTime: {
-          '@type': 'ShippingDeliveryTime',
-          transitTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 2, unitCode: 'DAY' },
-        },
+    // 상품별 출고 안내를 읽는다. 다른 정책을 임의로 2~3일로 덮지 않는다.
+    const handling = /출고: 결제\(입금\) 확인 후 (\d+)~(\d+) 영업일 이내/.exec(p.ship || '');
+    if (handling && Number(handling[1]) <= Number(handling[2])) {
+      offer.shippingDetails.deliveryTime.handlingTime = {
+        '@type': 'QuantitativeValue', minValue: Number(handling[1]), maxValue: Number(handling[2]), unitCode: 'DAY',
       };
-      // 상품별 출고 안내를 읽는다. 다른 정책을 임의로 2~3일로 덮지 않는다.
-      const handling = /출고: 결제\(입금\) 확인 후 (\d+)~(\d+) 영업일 이내/.exec(p.ship || '');
-      if (handling && Number(handling[1]) <= Number(handling[2])) {
-        offer.shippingDetails.deliveryTime.handlingTime = {
-          '@type': 'QuantitativeValue', minValue: Number(handling[1]), maxValue: Number(handling[2]), unitCode: 'DAY',
-        };
-      }
     }
-    ld.offers = offer;
   }
+  ld.offers = offer;
   return ld;
 }
 
@@ -215,7 +214,7 @@ export async function loadProductDetail(env, url, canonical, opt) {
       desc,
       image,
       bodyHTML: bodyHTML(p),
-      jsonLd: [jsonLd(p, canonical, image || `${url.origin}/assets/logo.png`, shipFeeFor(opt, realPrice(p)))],
+      jsonLd: [jsonLd(p, canonical, image || `${url.origin}/assets/logo.png`, shipFeeFor(opt, realPrice(p)))].filter(Boolean),
     };
   } catch {
     return null;                                // 못 읽어도 제품 페이지는 그대로 나간다

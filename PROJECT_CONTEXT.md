@@ -8,4 +8,5 @@
 2026-10-23: Search Console 상품 구조화 데이터 개선을 커밋 `cec5579`로 푸시·운영 배포했다. 공개 상품 15개 HTML 및 Chrome 390·1280px 운영 화면 검증 통과. 실제 후기 데이터가 없어 review·aggregateRating을 만들지 않는다. Google 재수집·Search Console 경고 해소 판정은 대기이며, category의 메일 경고 원인은 영향 URL과 Google 재검사 전 미확정이다.
 
 관련 검사: `node --test scripts/product-seo.test.mjs`, `npx wrangler pages functions build --outdir /tmp/cham-functions-check`.
+2026-10-25: 제품 스니펫 필수 속성 누락의 원인을 가격 문의 상품의 불완전한 Product 출력으로 확인. 서버·브라우저에서 해당 Product를 생략하도록 로컬 수정·검증 완료(일반 검색용 제목·설명·본문 유지). 운영 배포 및 Google 재검증은 미실행. 상세는 docs/handoff.md의 2026-10-25 항목 참고.
 로컬 개발: `npm ci`, `npm run dev`. 환경변수 이름·안전한 예시는 `.dev.vars.example`이며 실제 `.dev.vars`는 Git 제외 대상이다.

@@ -197,3 +197,10 @@
 - 배포 상태 도구: Cloudflare search에 query 인자를 보내 스키마 검증 거부. 도구 선언을 확인해 code 인자로 수정했고 Pages 배포 목록 조회 성공. 변경 API 호출 전의 읽기 도구 오류이며 운영 영향 없음.
 - 운영 HTTP 검증: Python urllib 기본 클라이언트로 공개 bootstrap 조회 시 403. 동일 경로를 curl로 확인하고 브라우저 검증과 구분해 재확인함. 403만으로 서버 장애로 판정하지 않음.
 - 브라우저: venv Playwright의 기본 Chromium headless shell이 미설치여서 실행 실패. 유사 기록 gpt-2026-10-18-nepal-browser-runtime-path.md 확인 후 설치된 Chrome 채널로 전환. 390·1280px에서 배송 문구·가로 넘침 없음·페이지 JS 오류 0건 검증 완료. 새 패키지·브라우저 설치는 하지 않음. 다음 검증에서도 실행 파일 존재 여부부터 확인.
+### 가격 문의 상품의 Product 필수 조건을 검사하지 않음 (2026-10-25)
+
+- **하려던 것**: 가격 문의 상품에 공개되지 않은 판매가나 존재하지 않는 후기를 출력하지 않기.
+- **일어난 것**: Offer만 생략한 Product가 남아 Google 제품 스니펫 필수 속성 누락 알림이 발생할 수 있는 상태를 유지했다.
+- **진짜 원인**: Google은 offers·review·aggregateRating 중 하나를 요구하는데, 기존 구현과 검사는 Offer 부재만 정상으로 보았다.
+- **알아챈 방법**: 사용자가 제공한 Search Console 알림을 Google 공식 문서 및 운영 전통 된장 HTML과 대조했다. 실제 Search Console 영향 URL·수집 시각은 미확인이다.
+- **다시 안 겪으려면**: 서버·브라우저 모두 가격 문의 상품의 Product 출력을 생략하고, 기존 회귀 검사를 Product 부재 및 일반 검색용 제목·설명·본문 유지 검사로 바꿨다.
