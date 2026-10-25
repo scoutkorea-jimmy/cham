@@ -43,10 +43,12 @@ Pages 기본 주소 https://cham-3ef.pages.dev 도 계속 응답한다 — 커�
 
 요청: Search Console의 ‘offers, review 또는 aggregateRating을 지정해야 합니다’ 알림 원인 조사·개선.
 원인: 가격 문의 상품은 Offer를 생략하면서 Product는 계속 출력했다. 실제 후기도 없어 Google 제품 스니펫의 필수 선택 속성 세 가지가 모두 누락됐다. 10월 23일 검사는 Offer 부재만 확인해 이 상태를 정상으로 취급했다.
-운영 확인: 전통 된장(`/product?id=p_doenjang`)은 세 속성 없는 Product가 출력되고, 오미자 식초(`/product?id=p_vin_omija`)는 Offer가 정상 출력됨을 공개 HTML에서 확인. 공개 bootstrap의 15개 상품 중 가격 문의는 8개, 판매가 공개는 7개. Search Console의 실제 영향 URL·수집 시각은 아직 확인하지 못함.
+운영 확인: 전통 된장(`/product?id=p_doenjang`)은 세 속성 없는 Product가 출력되고, 오미자 식초(`/product?id=p_vin_omija`)는 Offer가 정상 출력됨을 공개 HTML에서 확인. 공개 bootstrap의 15개 상품 중 가격 문의는 8개, 판매가 공개는 7개. Search Console 실제 영향 항목은 명절 장(醬) 3종 세트(`/product?id=p_set3`) 1개이며 최종 크롤링은 2026-10-14, 보고서 갱신은 2026-10-24로 확인.
 수정: 서버와 브라우저 fallback 모두 가격 문의 상품의 Product 출력을 생략. 상품 페이지의 제목·설명·본문·일반 색인 허용은 유지. 판매가 공개 상품의 Offer·배송·반품 데이터는 보존. product.html의 shop.js 버전 갱신.
 검증: 회귀 검사 3개, Functions 컴파일, JS 구문 검사, diff 공백 검사 통과. 공개 bootstrap을 읽기 전용 fixture로 사용한 서버 검사 15개에서 가격 문의 8개 Product 없음·판매가 공개 7개 Offer 유지·전체 제목/본문 유지 확인. Chrome 390·1280px에서 가격 문의/판매가 공개 × SSR/fallback 8개 조합의 JSON-LD·페이지 오류 0건·가로 넘침 없음 확인. 브라우저 검증은 로컬 페이지와 fixture를 사용했으며 운영 배포 검증은 아님.
-상태: 2026-10-25 사용자 “모두 업데이트해주고 수정 결과 확인 요청해줘”로 커밋·푸시·운영 배포 및 Search Console 수정 결과 확인 요청 승인. 로컬 수정·검증 완료, 릴리스 진행 중. 배포 후 운영 HTML 및 Google 요청 접수 상태를 별도 확인한다.
+상태: 운영 반영·검증 및 Search Console 수정 결과 확인 요청 완료. 2026-10-25 사용자 지시로 커밋·푸시·배포 및 요청을 수행했다. Google 최종 통과 판정은 대기.
+운영 반영: 코드 커밋 `de8798c`, Production 배포 `25c2147a-28a1-4a11-96a6-1c63a1d5d648`. 공개 상품 15개 운영 HTML을 다시 받아 가격 문의 8개 Product 없음·가격 공개 7개 Offer 있음·새 shop.js 버전·상품 이름·noindex 없음 전부 통과. 운영 Chrome 390·1280px에서 p_set3/p_vin_omija의 Product 수·새 버전·가로 넘침 없음·페이지 JS 오류 0건 확인.
+Google 요청: 2026-10-25 20:38 KST Search Console에서 해당 오류의 ‘수정 결과 확인’을 1회 요청하고 화면을 다시 읽어 ‘유효성 검사 상태: 시작됨’, ‘시작된 날짜: 26. 10. 25.’ 확인. 최종 통과나 오류 건수 갱신은 아직 대기. 보고서: https://search.google.com/search-console/r/product/drilldown?resource_id=sc-domain%3Acharmjt.org&item_key=CiMIKRoGb2ZmZXJzGgZyZXZpZXcaD2FnZ3JlZ2F0ZVJhdGluZxADGBA
 근거: https://developers.google.com/search/docs/appearance/structured-data/product-snippet#product (제품 스니펫은 offers·review·aggregateRating 중 하나 필수).
 
 ### Search Console 상품 구조화 데이터 경고 (2026-10-23)
