@@ -20,7 +20,11 @@ const KEEP = new Set([
   'img', 'figure', 'figcaption', 'div', 'label', 'input', 'iframe', 'video', 'source',
 ]);
 // 내용까지 버린다 — 글자로 남겨 봐야 코드 조각이다
-const DROP = new Set(['script', 'style', 'noscript', 'template', 'object', 'embed', 'applet', 'meta', 'link', 'base', 'form', 'svg', 'math', 'textarea', 'select', 'button']);
+/* xmp·noembed·noframes·title·plaintext 는 **안을 원문 텍스트로 읽는 태그**다. 파서가 안쪽을 태그로 보지 않으므로
+   아래 처리기도 안쪽 <img onerror> 를 만나지 못한다. 껍데기만 벗기면(removeAndKeepContent) 그 원문이
+   그대로 저장돼 화면에서 태그로 되살아난다 — 2026-12-08 점검에서 다섯 가지 모두 재현됐다. 내용째 버린다. */
+const DROP = new Set(['script', 'style', 'noscript', 'template', 'object', 'embed', 'applet', 'meta', 'link', 'base', 'form', 'svg', 'math', 'textarea', 'select', 'button',
+  'xmp', 'noembed', 'noframes', 'title', 'plaintext']);
 const ATTRS = new Set([
   'href', 'src', 'alt', 'title', 'class', 'style', 'colspan', 'rowspan', 'width', 'height', 'target', 'rel',
   'start', 'type', 'checked', 'disabled', 'data-type', 'data-checked', 'align', 'controls', 'poster', 'loading',
@@ -35,10 +39,30 @@ const FRAME_SRC = /^https:\/\/(www\.)?(youtube\.com|youtube-nocookie\.com|player
 // 제어문자·공백 — 스킴 사이에 끼워 넣어 검사를 피하는 수법을 막는다 (예: java + 줄바꿈 + script:)
 const CONTROL = /[\x00-\x20\x7f]/g;
 
+/* HTMLRewriter 는 속성값을 **엔티티를 풀지 않은 채** 준다. 브라우저는 풀어서 읽으므로
+   `java&#x09;script:` · `javascript&colon;` 이 검사를 지나 `javascript:` 로 실행됐다(2026-12-08 재현).
+   숫자 엔티티와 스킴을 숨기는 데 쓰이는 이름 엔티티를 풀고 나서 본다. */
+const NAMED = { colon: ':', tab: '\t', newline: '\n', nbsp: ' ', amp: '&', sol: '/', quot: '"', apos: "'", lpar: '(', rpar: ')' };
+// 범위를 넘는 번호는 fromCodePoint 가 던진다 — 저장이 500 으로 죽지 않게 대체 문자로
+const cp = (n) => String.fromCodePoint(Number.isInteger(n) && n >= 0 && n <= 0x10ffff ? n : 0xfffd);
+function decodeEntities(v) {
+  let prev;
+  let s = String(v || '');
+  do {          // &amp;#x09; 처럼 겹쳐 쓴 것도 끝까지 푼다
+    prev = s;
+    s = s.replace(/&#x([0-9a-f]+);?/gi, (_, h) => cp(parseInt(h, 16)))
+      .replace(/&#(\d+);?/g, (_, d) => cp(Number(d)))
+      .replace(/&([a-z]+);?/gi, (m, n) => (Object.prototype.hasOwnProperty.call(NAMED, n.toLowerCase()) ? NAMED[n.toLowerCase()] : m));
+  } while (s !== prev);
+  return s;
+}
+
 /** 주소가 안전한가. */
 function safeUrl(v, allowDataImage) {
-  const s = String(v || '').replace(CONTROL, '').toLowerCase();
+  const s = decodeEntities(v).replace(CONTROL, '').toLowerCase();
   if (!s) return false;
+  // 스킴이 놓일 자리(첫 / ? # 앞)에 풀리지 않은 엔티티가 남아 있으면 무엇으로 읽힐지 장담할 수 없다
+  if (/&/.test(s.split(/[/?#]/)[0])) return false;
   if (/^(https?:|mailto:|tel:)/.test(s)) return true;
   if (allowDataImage && /^data:image\/(png|jpe?g|gif|webp|avif);base64,/.test(s)) return true;
   if (/^[a-z][a-z0-9+.-]*:/.test(s)) return false;     // 그 밖의 스킴(javascript: · vbscript: · data:)
@@ -47,13 +71,15 @@ function safeUrl(v, allowDataImage) {
 
 /** 인라인 style — 아는 속성만, 값에 url()·expression·꺾쇠·역슬래시가 없을 때만 */
 function safeStyle(v) {
-  return String(v || '').split(';').map((d) => d.trim()).filter(Boolean).map((d) => {
+  /* 먼저 푼다. 쪼갠 뒤에 풀면 `u&#x72;l(` 의 세미콜론에서 잘려 검사를 비켜 간다.
+     푼 값을 다시 속성에 넣으므로 따옴표도 막는다. */
+  return decodeEntities(v).split(';').map((d) => d.trim()).filter(Boolean).map((d) => {
     const i = d.indexOf(':');
     if (i < 0) return null;
     const prop = d.slice(0, i).trim().toLowerCase();
     const val = d.slice(i + 1).trim();
     if (!STYLE_PROPS.has(prop)) return null;
-    if (/url\s*\(|expression|javascript|[<>\\]/i.test(val)) return null;
+    if (/url\s*\(|expression|javascript|["<>\\]/i.test(val)) return null;
     return prop + ': ' + val;
   }).filter(Boolean).join('; ');
 }
@@ -90,6 +116,7 @@ const handler = {
       const src = String(el.getAttribute('src') || '');
       if (!FRAME_SRC.test(src)) { el.remove(); return; }
       el.removeAttribute('srcdoc');
+      el.setInnerContent('');          // 프레임 안쪽도 원문 텍스트다 — 남길 이유가 없다
       el.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation allow-popups');
       el.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
     }
