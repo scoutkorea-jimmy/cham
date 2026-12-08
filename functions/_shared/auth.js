@@ -322,3 +322,28 @@ export function clearMemberCookies({ secure = true } = {}) {
   ];
 }
 export { MEMBER_SESSION_MS };
+
+/**
+ * 로그아웃할 때 그 토큰을 **서버에서도** 못 쓰게 한다.
+ *
+ * 쿠키만 지우면 빼앗긴 토큰은 만료(관리자 12시간 · 회원 14일)까지 그대로 통한다(2026-12-08 점검).
+ * 토큰마다 기록하는 표를 따로 두지 않고 계정의 token_min_iat 를 **이 토큰의 발급 시각 바로 뒤**로 올린다.
+ * 그래서 이 토큰과 그보다 **먼저** 발급된 토큰(먼저 로그인한 다른 기기)이 함께 끊기고,
+ * 나중에 로그인한 기기는 그대로 남는다. 이미 더 뒤로 올라가 있으면 건드리지 않는다(MAX).
+ * 실패해도 로그아웃 응답은 성공이다 — 쿠키는 어차피 지운다.
+ */
+export async function revokeSession(request, env, kind) {
+  if (!env || !env.ADMIN_SECRET || !env.DB) return;
+  const admin = kind === 'admin';
+  const payload = admin
+    ? await readToken(readCookie(request, 'admin_token'), env.ADMIN_SECRET)
+    : await readMemberToken(readCookie(request, 'member_token'), env.ADMIN_SECRET);
+  if (!payload || !Number.isFinite(payload.iat)) return;
+  const id = admin ? payload.uid : payload.mid;
+  const table = admin ? 'admin_users' : 'members';
+  try {
+    await env.DB.prepare(
+      `UPDATE ${table} SET token_min_iat = MAX(COALESCE(token_min_iat, 0), ?) WHERE id = ?`
+    ).bind(payload.iat + 1, id).run();
+  } catch { /* 쿠키 삭제로 끝낸다 */ }
+}
