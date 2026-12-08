@@ -64,3 +64,21 @@ export const WRITE_PERM = {
 export function canAny(session, list) {
   return list.some((p) => can(session, p));
 }
+
+/**
+ * 권한 그룹에 이 권한 목록을 담아도 되는가. 안 되면 거절 사유, 되면 null.
+ *
+ * 계정 관리(users)는 owner 전용인데 그룹 관리(roles)는 accounts.manage 권한이라, owner 가 아닌 계정이
+ * **자기 그룹에 권한을 더해** 스스로 올라갈 수 있었다(2026-12-08 점검). 두 가지로 막는다.
+ *   · 자기가 갖지 않은 권한은 남에게도 줄 수 없다.
+ *   · 자기가 속한 그룹의 권한은 owner 만 바꾼다.
+ * owner 는 그대로 전부 다룬다.
+ */
+export function grantError(session, perms, roleId) {
+  if (session && session.role === 'owner') return null;
+  if (roleId != null && session && Number(session.roleId) === Number(roleId)) {
+    return '자기가 속한 그룹의 권한은 최고 관리자(owner)만 바꿀 수 있습니다.';
+  }
+  const over = (perms || []).filter((k) => !can(session, k));
+  return over.length ? '갖고 있지 않은 권한은 그룹에 담을 수 없습니다.' : null;
+}

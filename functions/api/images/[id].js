@@ -19,6 +19,13 @@ export async function onRequestGet({ params, env, request }) {
   obj.writeHttpMetadata(headers);
   headers.set('Content-Type', row.mime || headers.get('Content-Type') || 'application/octet-stream');
   headers.set('etag', obj.httpEtag);
+  /* 이미지가 아닌 것이 섞여 들어와도(옛 가져오기) 이 주소에서 문서로 실행되지 않게 한다.
+     <img> 로 쓰는 데는 영향이 없다 — 이 정책은 이 응답을 '문서로 열었을 때'만 적용된다. */
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('Content-Security-Policy', "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox");
+  if (!/^image\/(jpeg|png|webp|gif|avif)$/i.test(headers.get('Content-Type') || '')) {
+    headers.set('Content-Disposition', 'attachment');
+  }
   // 이미지는 교체 시 새 id 를 받으므로(덮어쓰지 않는다) 길게 캐시해도 안전하다
   headers.set('Cache-Control', 'public, max-age=31536000, immutable');
 

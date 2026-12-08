@@ -33,6 +33,10 @@ function decodeDataURL(durl) {
   } catch { return null; }
 }
 
+/* 사진 창구(images.js)와 같은 목록. 백업 파일의 dataURL 은 MIME 을 마음대로 적을 수 있다 —
+   `text/html` 을 그대로 R2 에 넣으면 /api/images/:id 가 사이트 주소에서 HTML 로 내보낸다(2026-12-08 점검). */
+const OK_MIME = /^image\/(jpeg|png|webp|gif|avif)$/;
+
 /** IndexedDB 스토어 이름 → images.scope */
 const SCOPE_OF = { pimg: 'product', simg: 'page', files: 'post', gallery: 'gallery' };
 
@@ -116,7 +120,7 @@ export async function onRequestPost({ request, env, data }) {
     const recs = idb[store] || [];
     for (const rec of recs) {
       const decoded = rec && rec._blob && typeof rec.blob === 'string' ? decodeDataURL(rec.blob) : null;
-      if (!decoded || !env.MEDIA) { skipped += 1; continue; }
+      if (!decoded || !env.MEDIA || !OK_MIME.test(decoded.mime.toLowerCase())) { skipped += 1; continue; }
       const scope = SCOPE_OF[store];
       const id = String(rec.id);
       const key = `${scope}/${id}`;

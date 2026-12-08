@@ -6,7 +6,7 @@
  * '최고 관리자'에서 accounts.manage 를 빼면 아무도 권한을 되돌릴 수 없게 된다.
  */
 import { getSession } from '../../../_shared/auth.js';
-import { parsePerms, can } from '../../../_shared/perm.js';
+import { parsePerms, can, grantError } from '../../../_shared/perm.js';
 import { json, badRequest, forbidden, notFound, readJson, methodNotAllowed } from '../../../_shared/http.js';
 
 export async function onRequestPatch({ request, env, params, data }) {
@@ -23,7 +23,10 @@ export async function onRequestPatch({ request, env, params, data }) {
   if (typeof b.description === 'string') { sets.push('description = ?'); binds.push(b.description.trim().slice(0, 200)); }
   if (Array.isArray(b.perms)) {
     if (row.is_system) return json({ error: '기본 그룹의 권한은 바꿀 수 없습니다. 새 그룹을 만들어 쓰세요.', code: 'system_role' }, 409);
-    sets.push('perms = ?'); binds.push(JSON.stringify(parsePerms(b.perms)));
+    const perms = parsePerms(b.perms);
+    const denied = grantError(s, perms, id);
+    if (denied) return forbidden(denied);
+    sets.push('perms = ?'); binds.push(JSON.stringify(perms));
   }
   if (!sets.length) return badRequest('변경할 내용이 없습니다.');
   sets.push("updated_at = datetime('now')");

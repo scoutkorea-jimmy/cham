@@ -4,7 +4,7 @@
  * accounts.manage 권한 필요.
  */
 import { getSession } from '../../../_shared/auth.js';
-import { PERMS, parsePerms, can } from '../../../_shared/perm.js';
+import { PERMS, parsePerms, can, grantError } from '../../../_shared/perm.js';
 import { json, badRequest, forbidden, readJson, methodNotAllowed } from '../../../_shared/http.js';
 
 const row2obj = (r) => ({
@@ -30,6 +30,8 @@ export async function onRequestPost({ request, env, data }) {
   const name = String(b.name || '').trim().slice(0, 40);
   if (!name) return badRequest('그룹 이름을 입력해 주세요.');
   const perms = parsePerms(b.perms);
+  const denied = grantError(s, perms, null);
+  if (denied) return forbidden(denied);
   try {
     const ins = await env.DB.prepare(
       `INSERT INTO admin_roles (name, description, perms, is_system) VALUES (?,?,?,0)`
