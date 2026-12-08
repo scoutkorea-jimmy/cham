@@ -88,7 +88,11 @@
   var ttPromise = null;
   function load() {
     if (ttPromise) return ttPromise;
-    var u = function (p) { return 'https://esm.sh/@tiptap/' + p + '@2'; };
+    /* 정확한 판을 박아 둔다. '@2' 로 두면 esm.sh 가 그때그때 최신 2.x 를 주어, **관리자 로그인 화면에서 도는 바깥 코드가**
+       우리가 모르는 사이에 바뀐다(공급망 위험 · 2026-12-08 점검). 올릴 때는 이 숫자만 바꾸고 에디터를 한 번 확인한다.
+       확장 전부가 같은 판으로 나온다(Tiptap 묶음 저장소). */
+    var TIPTAP = '2.27.3';
+    var u = function (p) { return 'https://esm.sh/@tiptap/' + p + '@' + TIPTAP; };
     ttPromise = Promise.all([
       import(u('core')), import(u('starter-kit')), import(u('extension-underline')),
       import(u('extension-link')), import(u('extension-image')), import(u('extension-text-align')),
