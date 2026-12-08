@@ -171,6 +171,17 @@ Google 요청: 2026-10-25 20:38 KST Search Console에서 해당 오류의 ‘수
 검증: node 테스트 11/11 · functions build · 운영 Chrome 16쪽 CSP 위반 0·콘솔 오류 0 · 지도 타일·상품/글 사진·우편번호 팝업(https) 정상.
 **남은 것:** 관리자 로그인 상태의 화면(에디터·페이지 문구 편집)은 운영에서 아직 못 봤다 · B1 관리자 비밀번호는 운영자가 2026-12-09 방문해 직접 바꾼다.
 
+추가 점검·수정(같은 날, 커밋 `7aef390` `e490b05` `cc284fa` `48ab3c8`):
+- **옛 Pages 배포 176개 삭제** — 배포마다 생기는 `해시.cham-3ef.pages.dev` 주소가 **옛 코드 그대로 운영 D1·R2 에 닿고 있었다**
+  (오늘 고친 여과기·CSP 를 그 주소로 돌아가면 피할 수 있었다). 현재 운영 배포 하나만 남겼고 옛 주소는 404.
+  `wrangler pages deployment delete` 는 비대화형에서 확인 질문에 '아니요'로 답하고 **exit 0** 으로 끝난다 —
+  `yes | script -q /dev/null wrangler …` 로 답하고, 성공 문구로 센다. 삭제 뒤 저장 자료를 다시 걸러 봤고 이상 없음.
+  **앞으로도 배포가 쌓인다** — 보안 수정 뒤에는 옛 배포를 지운다.
+- CSV 내보내기 수식 주입 차단(`admin.js csvCell`) · 팝업·파트너 주소를 저장·표시 양쪽에서 검사(`safeLink`·`site.js safeUrl`)
+- 로그아웃이 서버에서도 토큰을 끊는다(`auth.js revokeSession` — 그 토큰과 먼저 로그인한 기기까지, `scripts/auth-logout.test.mjs`)
+- 관리자 에디터 Tiptap 을 `2.27.3` 으로 고정(`editor.js TIPTAP`)
+검증: node 테스트 14/14 · functions build · 운영 Chrome 16쪽 CSP 위반 0·콘솔 오류 0 · Tiptap 2.27.3 확장 20개 CSP 아래 로드.
+
 ### S13 · 현장 갤러리 사진이 '깨진다' (2026-09-28)
 
 고객(김필연)이 수강생 모집 안내문(2340×1700 JPEG)을 갤러리에 올렸더니 "사진이 깨진다"고 했다.
