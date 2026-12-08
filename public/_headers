@@ -11,13 +11,14 @@
 #     빠뜨리면 그 기능이 조용히 멈춘다. 지금 쓰는 곳:
 #       unpkg(Leaflet 지도) · esm.sh(Tiptap 에디터) · daumcdn/daum/kakao(우편번호 찾기)
 #       Google Fonts · jsDelivr(Pretendard·Paybooc 글꼴) · OSM(지도 타일·주소 좌표) · YouTube·Vimeo(글 속 영상)
+#       cloudflareinsights(Cloudflare 가 운영 응답에 자동으로 끼워 넣는 방문 통계 — 저장소에 없는 스크립트라 놓치기 쉽다)
 #     style 은 'unsafe-inline' 을 둔다 — 화면 코드가 style 속성을 많이 쓰고, 스타일로는 스크립트를 돌릴 수 없다.
 #     img 는 https 전부 — 글 본문이 바깥 사진 주소를 담을 수 있다.
 /*
   X-Frame-Options: SAMEORIGIN
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
   Strict-Transport-Security: max-age=31536000
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://unpkg.com https://esm.sh https://*.daumcdn.net https://*.daum.net https://*.kakao.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://unpkg.com https://esm.sh; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://esm.sh https://nominatim.openstreetmap.org; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://*.daum.net https://*.kakao.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://unpkg.com https://esm.sh https://*.daumcdn.net https://*.daum.net https://*.kakao.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://unpkg.com https://esm.sh; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://esm.sh https://nominatim.openstreetmap.org https://cloudflareinsights.com; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://*.daum.net https://*.kakao.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
 
 # 스크립트·스타일은 15분만 캐시한다(Pages 기본은 4시간). 배포 직후 새 HTML 이 옛 site.js 와
 # 만나는 창이 4시간이면, 그동안 새 화면이 부르는 함수가 없어 조용히 빈 자리가 생긴다.
