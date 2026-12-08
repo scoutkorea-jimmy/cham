@@ -73,6 +73,16 @@
   /* ---------------- tiny helpers ---------------- */
   function el(html) { var t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  /* 관리자가 적은 주소(팝업 링크·파트너 누리집·로고)를 링크·사진으로 내기 전에 본다. 서버도 저장할 때 거르지만
+     (functions/_shared/sanitize-html.js safeLink) 그 전에 저장된 값과 로컬 모드 자료는 여기서 걸린다.
+     허용: http(s) · mailto · tel · 상대 주소, 사진이면 data:image 도. 그 밖(javascript: 등)은 빈 값. */
+  function safeUrl(u, img) {
+    var s = String(u == null ? '' : u).replace(/[\x00-\x20\x7f]/g, '').toLowerCase();
+    if (!s) return '';
+    if (/^(https?:|mailto:|tel:)/.test(s) || (img && /^data:image\/(png|jpe?g|gif|webp|avif);base64,/.test(s))) return String(u).trim();
+    if (/^[a-z][a-z0-9+.-]*:/.test(s) || s.indexOf('&') > -1 && /^[^/?#]*&/.test(s)) return '';
+    return String(u).trim();
+  }
   function currentPage() {
     if (document.body.dataset.page) return document.body.dataset.page;
     var f = (location.pathname.split('/').pop() || 'index.html').replace('.html', '');
@@ -813,10 +823,11 @@
   function setPartners(arr){ return setJSON(PARTNER_KEY, arr); }
 
   function partnerItemHTML(p) {
-    var inner = p.logo
-      ? '<img src="' + esc(p.logo) + '" alt="' + esc(p.name) + ' 로고">'
+    var logo = safeUrl(p.logo, true), url = safeUrl(p.url);
+    var inner = logo
+      ? '<img src="' + esc(logo) + '" alt="' + esc(p.name) + ' 로고">'
       : '<span class="p-fallback">' + esc(p.name) + '</span>';
-    if (p.url) return '<a class="partner-item" href="' + esc(p.url) + '" target="_blank" rel="noopener" title="' + esc(p.name) + '">' + inner + '</a>';
+    if (url) return '<a class="partner-item" href="' + esc(url) + '" target="_blank" rel="noopener" title="' + esc(p.name) + '">' + inner + '</a>';
     return '<div class="partner-item" title="' + esc(p.name) + '">' + inner + '</div>';
   }
   function renderPartnersStrip() {
@@ -1194,8 +1205,9 @@
     /* 사진 팝업의 버튼은 **사진 폭을 꽉 채워 가운데**로 둔다. 왼쪽에 제 폭만큼만 놓으면
        사진과 따로 노는 조각처럼 보인다. 글 팝업에서는 글줄을 따라 왼쪽에 둔다. */
     function linkBtnHTML(full) {
-      if (!p.link) return '';
-      return '<a class="btn btn-point" href="' + esc(p.link) + '" style="' +
+      var link = safeUrl(p.link);
+      if (!link) return '';
+      return '<a class="btn btn-point" href="' + esc(link) + '" style="' +
         (full ? 'display:flex;justify-content:center;width:100%' : 'margin-top:var(--gap-related)') +
         '"><i data-lucide="arrow-right"></i>' + esc(p.linkLabel || '자세히 보기') + '</a>';
     }
@@ -1208,8 +1220,9 @@
        알아보려고 적는 이름이지 손님에게 보일 글이 아니다.
        잘라내지 않는다(contain) — 알림 사진에는 글자가 들어 있어 잘리면 뜻이 깨진다.
        사진이 없는 팝업까지 글을 감추면 빈 상자만 뜬다 — 그때는 종전대로 글을 낸다. */
-    var body = p.img
-      ? '<img src="' + esc(p.img) + '" alt="' + esc(p.title) + '" style="display:block;width:100%;height:auto;max-height:72vh;object-fit:contain;background:var(--surface-2)">' +
+    var img = safeUrl(p.img, true);
+    var body = img
+      ? '<img src="' + esc(img) + '" alt="' + esc(p.title) + '" style="display:block;width:100%;height:auto;max-height:72vh;object-fit:contain;background:var(--surface-2)">' +
         '<div style="padding:16px 20px 18px">' + linkBtnHTML(true) + foot + '</div>'
       : '<div class="ph tone-deep ratio-169" data-label="" style="border-radius:0"><i data-lucide="bell"></i></div>' +
         '<div style="padding:26px 28px 24px">' +

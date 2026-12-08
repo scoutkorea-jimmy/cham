@@ -32,7 +32,7 @@ import {
 } from '../../../../_shared/store.js';
 import { json, badRequest, forbidden, notFound, methodNotAllowed, readJson } from '../../../../_shared/http.js';
 import { getOwnerSession } from '../../../../_shared/auth.js';
-import { sanitizeHtml } from '../../../../_shared/sanitize-html.js';
+import { sanitizeHtml, safeLink } from '../../../../_shared/sanitize-html.js';
 import { can, READ_PERM, WRITE_PERM } from '../../../../_shared/perm.js';
 import { pruneOrphanImages } from '../../../../_shared/media.js';
 
@@ -169,6 +169,17 @@ export async function onRequestPut({ request, params, env, data }) {
 
   if (COLLECTIONS.has(kind)) {
     if (!Array.isArray(body.items)) return badRequest();
+    /* 팝업·파트너의 주소는 방문자 화면에 링크·사진으로 그대로 실린다. `javascript:` 같은 주소를 받으면
+       누르는 순간 그 사람 화면에서 코드가 돈다(2026-12-08 점검). 안전하지 않은 주소는 비워서 저장한다. */
+    const LINKS = { partners: { url: false, logo: true }, popups: { link: false, img: true } }[kind];
+    if (LINKS) {
+      for (const it of body.items) {
+        if (!it || typeof it !== 'object') continue;
+        for (const [k, img] of Object.entries(LINKS)) {
+          if (it[k] && !safeLink(it[k], img)) it[k] = '';
+        }
+      }
+    }
     await writeCollection(env, kind, body.items);
     await bumpVersion(env, kind, who).run();
     return json({ ok: true, count: body.items.length, version: cur.version + 1 });

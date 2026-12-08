@@ -130,3 +130,6 @@ export async function sanitizeHtml(html) {
     .transform(new Response(String(html), { headers: { 'content-type': 'text/html; charset=utf-8' } }));
   return await res.text();
 }
+
+/* 본문 밖에서 받는 주소(팝업 링크·파트너 누리집·로고 사진)도 같은 기준으로 본다 — 기준이 둘이면 한쪽만 고쳐진다. */
+export const safeLink = (v, allowDataImage = false) => safeUrl(v, allowDataImage);
